@@ -2,6 +2,8 @@
 
 REST API for **LifeDrop**, a blood donation app (Express 5 + Mongoose 9 + TypeScript ESM, Node 24).
 
+- **Repository**: https://github.com/zahidulislam420/lifedrop-server
+
 Full API contract: [`../docs/API.md`](../docs/API.md) · Architecture: [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) · Data model: [`../docs/DATA_MODEL.md`](../docs/DATA_MODEL.md)
 
 ## Quick start
