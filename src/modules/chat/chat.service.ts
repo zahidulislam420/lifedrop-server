@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
 import type { ChatRequestInput, ChatTurn } from "./chat.validation.js";
 
-export type ChatProvider = "anthropic" | "openai" | "knowledge-base";
+export type ChatProvider = "gemini" | "knowledge-base";
 
 export interface ChatReply {
   reply: string;
@@ -19,7 +19,7 @@ const SYSTEM_PROMPT = [
   "Answer in the user's language (English or Bangla). Keep replies short and use plain text with short lines or hyphen bullets. Do not use markdown headings.",
 ].join(" ");
 
-/** Keep the conversation shape acceptable to both providers: alternating roles, starting with the user. */
+/** Keep the conversation shape acceptable to Gemini: alternating roles, starting with the user. */
 function normalizeHistory(history: ChatTurn[]): ChatTurn[] {
   const recent = history.slice(-10);
   const cleaned: ChatTurn[] = [];
@@ -48,93 +48,69 @@ function withDisclaimer(text: string): string {
   return `${body}\n\n${DISCLAIMER}`;
 }
 
-async function askAnthropic(
+async function askGemini(
   message: string,
   history: ChatTurn[],
 ): Promise<string | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2026-10-21",
+    const model = encodeURIComponent(env.GEMINI_MODEL);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [
+            ...normalizeHistory(history).map((turn) => ({
+              role: turn.role === "assistant" ? "model" : "user",
+              parts: [{ text: turn.content }],
+            })),
+            { role: "user", parts: [{ text: message }] },
+          ],
+          generationConfig: {
+            maxOutputTokens: 800,
+            temperature: 0.4,
+          },
+        }),
       },
-      body: JSON.stringify({
-        model: env.ANTHROPIC_MODEL,
-        max_tokens: 800,
-        system: SYSTEM_PROMPT,
-        messages: [...normalizeHistory(history), { role: "user", content: message }],
-      }),
-    });
+    );
 
     if (!res.ok) {
-      console.warn(`Anthropic API error: ${res.status} ${res.statusText}`);
+      console.warn(`Gemini API error: ${res.status} ${res.statusText}`);
       return null;
     }
 
     const data = (await res.json()) as {
-      stop_reason?: string;
-      content?: Array<{ type: string; text?: string }>;
+      promptFeedback?: { blockReason?: string };
+      candidates?: Array<{
+        finishReason?: string;
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      }>;
     };
 
-    if (data.stop_reason === "refusal") return null;
+    if (data.promptFeedback?.blockReason) return null;
 
-    const text = (data.content ?? [])
-      .filter((block) => block.type === "text" && typeof block.text === "string")
-      .map((block) => block.text)
-      .join("\n")
+    const candidate = data.candidates?.[0];
+    if (!candidate || (candidate.finishReason && candidate.finishReason !== "STOP" && candidate.finishReason !== "MAX_TOKENS")) {
+      return null;
+    }
+
+    const text = (candidate.content?.parts ?? [])
+      .filter((part) => !part.thought && typeof part.text === "string")
+      .map((part) => part.text)
+      .join("")
       .trim();
 
     return text || null;
   } catch (error) {
-    console.warn("Anthropic request failed:", error);
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function askOpenAI(
-  message: string,
-  history: ChatTurn[],
-): Promise<string | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
-  try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${env.OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: env.OPENAI_MODEL,
-        max_tokens: 600,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          ...normalizeHistory(history),
-          { role: "user", content: message },
-        ],
-      }),
-    });
-
-    if (!res.ok) {
-      console.warn(`OpenAI API error: ${res.status} ${res.statusText}`);
-      return null;
-    }
-
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string | null } }>;
-    };
-    const text = data.choices?.[0]?.message?.content?.trim();
-    return text || null;
-  } catch (error) {
-    console.warn("OpenAI request failed:", error);
+    console.warn("Gemini request failed:", error instanceof Error ? error.message : error);
     return null;
   } finally {
     clearTimeout(timeout);
@@ -279,14 +255,9 @@ function answerFromKnowledgeBase(message: string): string {
 export async function getChatReply(input: ChatRequestInput): Promise<ChatReply> {
   const { message, history } = input;
 
-  if (env.ANTHROPIC_API_KEY) {
-    const reply = await askAnthropic(message, history);
-    if (reply) return { reply: withDisclaimer(reply), provider: "anthropic" };
-  }
-
-  if (env.OPENAI_API_KEY) {
-    const reply = await askOpenAI(message, history);
-    if (reply) return { reply: withDisclaimer(reply), provider: "openai" };
+  if (env.GEMINI_API_KEY) {
+    const reply = await askGemini(message, history);
+    if (reply) return { reply: withDisclaimer(reply), provider: "gemini" };
   }
 
   return {
