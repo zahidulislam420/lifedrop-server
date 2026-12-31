@@ -60,6 +60,19 @@ Set `SEED_RESET=true` to wipe users, requests and fundings before seeding.
 
 Without an AI key the chatbot answers from a built-in blood-donation knowledge base, and every reply still carries the medical disclaimer.
 
+## Deployment (Render)
+
+| Setting | Value |
+|---|---|
+| Build Command | `npm install --include=dev && npm run build` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| Env vars | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `COOKIE_SECURE=true`, plus `STRIPE_SECRET_KEY`, `PAYMENT_CURRENCY=bdt`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `IMGBB_API_KEY` as needed |
+
+- Do **not** set `PORT` — Render injects it and the app reads `process.env.PORT`.
+- `typescript`, `tsx` and all `@types/*` packages are listed under `dependencies` (not `devDependencies`) so the build still succeeds if the install runs with `NODE_ENV=production` or `--omit=dev`. Lint-only packages stay in `devDependencies`.
+- Run `npm run seed` once from the Render shell to create the admin/volunteer accounts.
+
 ## Project structure
 
 ```
