@@ -23,7 +23,7 @@ const envSchema = z.object({
   COOKIE_SECURE: boolFromString.default(false),
   IMGBB_API_KEY: z.string().optional().default(""),
   STRIPE_SECRET_KEY: z.string().optional().default(""),
-  PAYMENT_CURRENCY: z.string().default("usd"),
+  PAYMENT_CURRENCY: z.string().trim().toLowerCase().default("bdt"),
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-flash-lite-latest"),
   SEED_ADMIN_EMAIL: z.string().default("admin@lifedrop.app"),

@@ -16,7 +16,7 @@ const fundingSchema = new Schema(
       required: true,
       lowercase: true,
       trim: true,
-      default: "usd",
+      default: "bdt",
     },
     paymentMethod: {
       type: String,

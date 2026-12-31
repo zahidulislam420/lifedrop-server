@@ -58,7 +58,7 @@ export async function getDashboardStats() {
       DonationRequestModel.countDocuments(),
       DonationRequestModel.find({}, "status createdAt").lean(),
       FundingModel.aggregate<{ _id: null; total: number }>([
-        { $match: { status: "completed" } },
+        { $match: { status: "completed", currency: env.PAYMENT_CURRENCY } },
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]),
     ]);

@@ -407,7 +407,7 @@ async function seed() {
       "mim@example.com",
       "imran@example.com",
     ];
-    const amounts = [10, 25, 50, 15, 100, 20, 30, 5, 40, 60, 12, 75];
+    const amounts = [100, 250, 500, 150, 1000, 200, 300, 50, 400, 600, 120, 750];
     for (let i = 0; i < amounts.length; i++) {
       const u = userByEmail.get(funders[i % funders.length])!;
       const createdAt = daysFromNow(-(i * 9 + 1));
