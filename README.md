@@ -51,9 +51,8 @@ Set `SEED_RESET=true` to wipe users, requests and fundings before seeding.
 | `COOKIE_SECURE` | no (`false`) | `true` behind HTTPS in production |
 | `IMGBB_API_KEY` | no | avatar uploads → imgBB; otherwise data URL stored |
 | `STRIPE_SECRET_KEY` | no | Stripe Checkout; otherwise `demo` funding mode |
-| `PAYMENT_CURRENCY` | no (`usd`) | funding currency |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | no | chatbot provider (raw fetch, no SDK) |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | no | chatbot fallback provider |
+| `PAYMENT_CURRENCY` | no (`bdt`) | funding currency; Stripe Checkout charges in this currency |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | no (`gemini-flash-lite-latest`) | chatbot: Google Gemini `generateContent` REST (raw fetch, no SDK) |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | no | admin created/updated by `npm run seed` |
 | `SEED_RESET` | no (`false`) | reset collections before seeding |
 
